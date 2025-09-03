@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>CapitalTrack</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      margin: 0;
+      padding: 20px;
+      color: #f5f5f5;
+    }
+
+    .header {
+      background: #1a252f;
+      padding: 20px;
+      text-align: center;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 28px;
+      color: #f1c40f;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: auto;
+      background: #ffffff;
+      color: #2c3e50;
+      padding: 25px;
+      border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+    }
+
+    h2 {
+      color: #34495e;
+      text-align: center;
+    }
+
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    input, select, button {
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 14px;
+      flex: 1;
+      min-width: 120px;
+    }
+
+    button {
+      background: #27ae60;
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: 0.3s;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #219150;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #ddd;
+      text-align: left;
+    }
+
+    th {
+      background: #34495e;
+      color: white;
+    }
+
+    tr:hover {
+      background: #f9f9f9;
+    }
+
+    .delete-btn {
+      background: #e74c3c;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-weight: bold;
+    }
+
+    .delete-btn:hover {
+      background: #c0392b;
+    }
+
+    .total {
+      margin-top: 15px;
+      font-size: 18px;
+      font-weight: bold;
+      text-align: right;
+      color: #2c3e50;
+    }
+
+    .section {
+      margin-bottom: 30px;
+    }
+
+    /* 📱 Mobile Styles */
+    @media (max-width: 600px) {
+      form {
+        flex-direction: column;
+      }
+
+      input, select, button {
+        width: 100%;
+      }
+
+      table, thead, tbody, th, td, tr {
+        display: block;
+      }
+
+      thead {
+        display: none;
+      }
+
+      tr {
+        margin-bottom: 15px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 10px;
+        background: #fafafa;
+      }
+
+      td {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px;
+        border: none;
+        border-bottom: 1px solid #eee;
+      }
+
+      td:last-child {
+        border-bottom: none;
+      }
+
+      td::before {
+        font-weight: bold;
+        color: #2c3e50;
+      }
+
+      td:nth-child(1)::before { content: "Date: "; }
+      td:nth-child(2)::before { content: "Category: "; }
+      td:nth-child(3)::before { content: "Amount: "; }
+      td:nth-child(4)::before { content: "Note: "; }
+      td:nth-child(5)::before { content: ""; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>💰 CapitalTrack</h1>
+  </div>
+
+  <div class="container">
+    <div class="section">
+      <h2>Add Transaction</h2>
+      <form id="expenseForm">
+        <input type="number" id="amount" placeholder="Amount" required>
+        <select id="category" required></select>
+        <input type="text" id="note" placeholder="Note">
+        <input type="date" id="date" required>
+        <button type="submit">Add</button>
+      </form>
+    </div>
+
+    <div class="section">
+      <h2>Add Category</h2>
+      <form id="categoryForm">
+        <input type="text" id="newCategory" placeholder="Category name" required>
+        <button type="submit">Add Category</button>
+      </form>
+    </div>
+
+    <div class="section">
+      <h2>Transactions</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Category</th>
+            <th>Amount</th>
+            <th>Note</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="expenseTable"></tbody>
+      </table>
+      <div class="total" id="totalExpenses">Total: ₹0</div>
+    </div>
+  </div>
+
+  <script>
+    let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
+    let categories = JSON.parse(localStorage.getItem("categories")) || ["Food", "Travel", "Bills"];
+
+    const expenseForm = document.getElementById("expenseForm");
+    const categoryForm = document.getElementById("categoryForm");
+    const expenseTable = document.getElementById("expenseTable");
+    const categorySelect = document.getElementById("category");
+    const totalExpenses = document.getElementById("totalExpenses");
+
+    function renderCategories() {
+      categorySelect.innerHTML = "<option value=''>Select Category</option>";
+      categories.forEach(cat => {
+        let option = document.createElement("option");
+        option.value = cat;
+        option.textContent = cat;
+        categorySelect.appendChild(option);
+      });
+    }
+
+    function renderExpenses() {
+      expenseTable.innerHTML = "";
+      let total = 0;
+
+      expenses.forEach((e, index) => {
+        const row = expenseTable.insertRow();
+        row.insertCell(0).innerText = e.date;
+        row.insertCell(1).innerText = e.category;
+        row.insertCell(2).innerText = e.amount;
+        row.insertCell(3).innerText = e.note;
+
+        const deleteCell = row.insertCell(4);
+        const deleteBtn = document.createElement("button");
+        deleteBtn.innerText = "Delete";
+        deleteBtn.className = "delete-btn";
+        deleteBtn.onclick = function() {
+          deleteExpense(index);
+        };
+        deleteCell.appendChild(deleteBtn);
+
+        total += parseFloat(e.amount) || 0;
+      });
+
+      totalExpenses.innerText = "Total: ₹" + total.toFixed(2);
+    }
+
+    function deleteExpense(index) {
+      expenses.splice(index, 1);
+      localStorage.setItem("expenses", JSON.stringify(expenses));
+      renderExpenses();
+    }
+
+    expenseForm.addEventListener("submit", function(e) {
+      e.preventDefault();
+      const expense = {
+        amount: document.getElementById("amount").value,
+        category: document.getElementById("category").value,
+        note: document.getElementById("note").value,
+        date: document.getElementById("date").value
+      };
+      expenses.push(expense);
+      localStorage.setItem("expenses", JSON.stringify(expenses));
+      renderExpenses();
+      expenseForm.reset();
+    });
+
+    categoryForm.addEventListener("submit", function(e) {
+      e.preventDefault();
+      const newCat = document.getElementById("newCategory").value.trim();
+      if (newCat && !categories.includes(newCat)) {
+        categories.push(newCat);
+        localStorage.setItem("categories", JSON.stringify(categories));
+        renderCategories();
+      }
+      categoryForm.reset();
+    });
+
+    renderCategories();
+    renderExpenses();
+  </script>
+</body>
+</html>
